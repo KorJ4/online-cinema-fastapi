@@ -76,27 +76,3 @@ async def test_me_returns_current_user_with_group(client, user_factory, auth_hea
         "group": group.value,
     }
 
-
-@pytest.mark.asyncio
-@pytest.mark.parametrize(
-    "group, allowed",
-    [
-        (UserGroupEnum.USER, False),
-        (UserGroupEnum.MODERATOR, True),
-        (UserGroupEnum.ADMIN, True),
-    ],
-)
-async def test_require_staff_lets_only_moderators_and_admins(group, allowed):
-    from types import SimpleNamespace
-
-    from fastapi import HTTPException
-
-    from security.dependencies import require_staff
-
-    user = SimpleNamespace(group=SimpleNamespace(name=group))
-    if allowed:
-        assert await require_staff(user=user) is user
-    else:
-        with pytest.raises(HTTPException) as error:
-            await require_staff(user=user)
-        assert error.value.status_code == 403

@@ -1,8 +1,9 @@
 [tool.poetry]
-name = "src"
-version = "0.1.0"
-description = "Mate task for first lesson"
-authors = ["Yurii Okal <yurii.okal@mate.com>"]
+name = "online-cinema"
+version = "1.0.0"
+description = "Online cinema backend on FastAPI and SQLAlchemy"
+authors = ["KorJ4"]
+package-mode = false
 
 [tool.poetry.dependencies]
 python = "^3.10"
@@ -39,6 +40,20 @@ websockets = "^16.0"
 httpx-ws = "^0.9.0"
 anyio = "^4.10"
 pymongo = "^4.17.0"
+greenlet = "^3.1.1"
+pytest-cov = "^6.0.0"
+
+[tool.coverage.run]
+source = ["src"]
+omit = [
+    "src/tests/*",
+    "src/database/migrations/*",
+    "src/database/populate.py",
+]
+
+[tool.coverage.report]
+show_missing = true
+skip_covered = false
 
 [build-system]
 requires = ["poetry-core"]

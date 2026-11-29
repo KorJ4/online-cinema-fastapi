@@ -40,6 +40,7 @@ Every feature below was added in its own branch and pull request.
 | 3 | Catalog search, filters, sorting, genres with movie counts, moderator-only movie management | [#4](https://github.com/KorJ4/online-cinema-fastapi/pull/4) |
 | 4 | Likes / dislikes, 1–10 ratings, movie stats, sorting by popularity | [#5](https://github.com/KorJ4/online-cinema-fastapi/pull/5) |
 | 5 | Comment threads with replies, comment likes, notifications | [#6](https://github.com/KorJ4/online-cinema-fastapi/pull/6) |
+| 6 | Favorites with the same search, filters and sorting as the catalog | [#7](https://github.com/KorJ4/online-cinema-fastapi/pull/7) |
 
 The feature list is updated by every pull request.
 
@@ -122,6 +123,14 @@ The catalog can be sorted by popularity: `?sort_by=likes` or `?sort_by=rating`.
 
 A reply creates a `comment_reply` notification and a like creates a `comment_like` notification
 for the comment's author (nobody is notified about their own actions).
+
+### 6. Favorites
+
+| Method | Endpoint | Auth | What it does |
+|--------|----------|------|--------------|
+| POST | `/api/v1/theater/movies/{id}/favorite/` | user | Add to favorites (`409` if already there) |
+| DELETE | `/api/v1/theater/movies/{id}/favorite/` | user | Remove from favorites |
+| GET | `/api/v1/theater/favorites/` | user | My favorites, paginated; accepts every catalog parameter (`search`, `genre`, `sort_by`, ...) |
 
 ## Tech stack
 

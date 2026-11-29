@@ -1077,7 +1077,7 @@ This guide provides comprehensive instructions to deploy your project on an AWS 
 1. **Choose the Nearest Region:**
    - After logging into the console, select the nearest AWS region where you will create services for deployment.
 
-   ![Select Region](./assets/images_aws/01_select_region.png)
+   ![Select Region](../assets/images_aws/01_select_region.png)
 
 2. **Verify the Region URL:**
    - Once a region is selected, the URL will reflect your chosen region, for example:
@@ -1092,37 +1092,37 @@ This guide provides comprehensive instructions to deploy your project on an AWS 
 1. **Navigate to EC2 Service:**
    - In the search bar, type `ec2` and add this service to your quick access panel.
 
-   ![Find EC2 and Add to Panel](./assets/images_aws/02_find_ec2_and_add_to_panel.png)
+   ![Find EC2 and Add to Panel](../assets/images_aws/02_find_ec2_and_add_to_panel.png)
 
 2. **Launch a New Instance:**
    - Click on the EC2 service in the quick access panel to start creating a virtual machine (instance).
 
-   ![Follow the Link to the Service](./assets/images_aws/03_go_to_ec2.png)
+   ![Follow the Link to the Service](../assets/images_aws/03_go_to_ec2.png)
 
 3. **Instance Management Page:**
    - You will be directed to the page where you can manage your virtual machines within the selected region. Remember, each data center within a region has its own set of virtual machines.
 
-   ![Launch Instance](./assets/images_aws/04_launch_instance.png)
+   ![Launch Instance](../assets/images_aws/04_launch_instance.png)
 
 4. **Name and Tags:**
    - In the `Name and tags` section, enter a name for your virtual machine.
 
-   ![Name and Tags](./assets/images_aws/05_name_and_tags.png)
+   ![Name and Tags](../assets/images_aws/05_name_and_tags.png)
 
 5. **Application and OS Images:**
    - Select `Ubuntu` and the image `Ubuntu Server 24.04 LTS (HVM)`. Ensure the `Free tier eligible` label is present to take advantage of free usage.
 
-   ![Application and OS Images](./assets/images_aws/06_application_and_os.png)
+   ![Application and OS Images](../assets/images_aws/06_application_and_os.png)
 
 6. **Instance Type:**
    - Choose `t2.micro` in the `Instance type` section, again verifying the `Free tier eligible` label.
 
-   ![Instance Type](./assets/images_aws/07_instance_type.png)
+   ![Instance Type](../assets/images_aws/07_instance_type.png)
 
 7. **Key Pair (Login):**
    - In the `Key pair (login)` section, click on `Create new key pair` to generate a key pair for remote access.
 
-   ![Key Pair (Login)](./assets/images_aws/08_key_pair_login.png)
+   ![Key Pair (Login)](../assets/images_aws/08_key_pair_login.png)
 
    **Steps to Create Key Pair:**
    1. **Name:** Enter a name for the key pair in the `Key pair name` field.
@@ -1130,34 +1130,34 @@ This guide provides comprehensive instructions to deploy your project on an AWS 
    3. **Format:** Choose `.pem` as the private key file format.
    4. **Create:** Click `Create key pair` and save the key on your computer.
 
-   ![Create Key Pair](./assets/images_aws/09_create_key_pair.png)
+   ![Create Key Pair](../assets/images_aws/09_create_key_pair.png)
 
 8. **Network Settings:**
    - Configure network settings as shown in the screenshot below.
 
-   ![Network Settings](./assets/images_aws/10_network_settings.png)
+   ![Network Settings](../assets/images_aws/10_network_settings.png)
 
 9. **Configure Storage:**
    - Set the maximum size for free storage. As of this guide's creation, the maximum free storage size is `30 GB`.
 
-   ![Configure Storage](./assets/images_aws/11_configure_storage.png)
+   ![Configure Storage](../assets/images_aws/11_configure_storage.png)
 
 10. **Launch Instance:**
     - In the `Summary` section, click the `Launch instance` button to finalize the creation of your EC2 instance.
 
-    ![Summary](./assets/images_aws/12_launch_instance.png)
+    ![Summary](../assets/images_aws/12_launch_instance.png)
 
 11. **View Instances:**
     - Click on the `Instances` link to view the list of your virtual machines.
 
-    ![Instances](./assets/images_aws/13_instances_list.png)
+    ![Instances](../assets/images_aws/13_instances_list.png)
 
 12. **Instance Status:**
     - Initially, the `Status check` will show as `Initializing`. After a short period, it will change to `Running`, indicating that the virtual machine is operational.
 
-    ![Status Check](./assets/images_aws/14_status_check.png)
+    ![Status Check](../assets/images_aws/14_status_check.png)
 
-    ![Instance State Running](./assets/images_aws/15_instance_state_running.png)
+    ![Instance State Running](../assets/images_aws/15_instance_state_running.png)
 
 ---
 
@@ -1169,17 +1169,17 @@ After creating the EC2 instance, the following ports are open by default: **22 (
    - Select `EC2` in the AWS console.
    - Click on the `Security` tab and then on the link under `Security groups`.
 
-   ![Security](./assets/images_aws/16_security.png)
+   ![Security](../assets/images_aws/16_security.png)
 
 2. **Edit Inbound Rules:**
    - Click the `Edit inbound rules` button.
 
-   ![Edit Inbound Rules](./assets/images_aws/17_edit_security_group.png)
+   ![Edit Inbound Rules](../assets/images_aws/17_edit_security_group.png)
 
 3. **Add New Port:**
    - Click on `Add rule`, specify the necessary port (e.g., **9001**), set the protocol (typically `TCP`), and define the source (preferably restricted to specific IPs for security).
 
-   ![Add New Port](./assets/images_aws/18_set_new_port.png)
+   ![Add New Port](../assets/images_aws/18_set_new_port.png)
 
 4. **Save Rules:**
    - Click `Save rules` to apply the changes.
@@ -1194,36 +1194,36 @@ After creating the EC2 instance, the following ports are open by default: **22 (
    - Return to the EC2 management homepage.
    - Select `Elastic IPs`.
 
-   ![Elastic IPs](./assets/images_aws/19_elastic_ips_1.png)
+   ![Elastic IPs](../assets/images_aws/19_elastic_ips_1.png)
 
 2. **Allocate Elastic IP Address:**
    - Click the `Allocate Elastic IP address` button.
 
-   ![Elastic IPs](./assets/images_aws/20_elastic_ips_2.png)
+   ![Elastic IPs](../assets/images_aws/20_elastic_ips_2.png)
 
 3. **Select Network Border Group:**
    - Choose the network border group corresponding to your EC2 instance's region.
    - Click `Allocate`.
 
-   ![Elastic IPs](./assets/images_aws/21_elastic_ips_3.png)
+   ![Elastic IPs](../assets/images_aws/21_elastic_ips_3.png)
 
 4. **Associate Elastic IP:**
    - Select the newly created IP address.
    - Click on `Actions` and choose `Associate Elastic IP address`.
 
-   ![Elastic IPs](./assets/images_aws/23_elastic_ips_5.png)
+   ![Elastic IPs](../assets/images_aws/23_elastic_ips_5.png)
 
 5. **Bind to EC2 Instance:**
    - Select your EC2 instance and its private IP.
    - Click `Associate`.
 
-   ![Elastic IPs](./assets/images_aws/24_elastic_ips_6.png)
+   ![Elastic IPs](../assets/images_aws/24_elastic_ips_6.png)
 
 6. **Verify Association:**
    - Go back to the `Instances` list.
    - Ensure that the public IP of your EC2 instance matches the Elastic IP you just created.
 
-   ![Elastic IPs](./assets/images_aws/25_elastic_ips_7.png)
+   ![Elastic IPs](../assets/images_aws/25_elastic_ips_7.png)
 
    **Benefit:** Your EC2 instance will retain this public IP address even after reboots.
 
@@ -1237,26 +1237,26 @@ After creating the EC2 instance, the following ports are open by default: **22 (
 2. **Open MobaXterm and Start a New Session:**
    - Click the `Session` button.
 
-   ![Click on Session Button](./assets/images_aws/26_moba_xterm_1.png)
+   ![Click on Session Button](../assets/images_aws/26_moba_xterm_1.png)
 
 3. **Configure SSH Connection:**
    - Select `SSH`.
    - In the `Remote host` field, enter the public IP of your EC2 instance.
    - Check `Use private key` and specify the path to your `.pem` key file.
 
-   ![Setup SSH Settings](./assets/images_aws/27_moba_xterm_2.png)
+   ![Setup SSH Settings](../assets/images_aws/27_moba_xterm_2.png)
 
 4. **Create a Bookmark (Optional):**
    - For convenience, assign a name to this connection.
 
-   ![Link Name](./assets/images_aws/28_moba_xterm_3.png)
+   ![Link Name](../assets/images_aws/28_moba_xterm_3.png)
 
 5. **Connect to EC2 Instance:**
    - In the sidebar bookmarks, select your connection.
    - When prompted for `login`, enter `ubuntu` (default user for Ubuntu-based EC2 instances).
    - Press `Enter` to access the remote terminal.
 
-   ![Connect to EC2](./assets/images_aws/29_moba_xterm_4.png)
+   ![Connect to EC2](../assets/images_aws/29_moba_xterm_4.png)
 
 ---
 
@@ -1272,7 +1272,7 @@ Since a free EC2 instance typically comes with only **1GB of RAM**, it's essenti
    ```
    **Comment:** This command displays information about all available block devices and their partitions. Look for the root (`/`) partition.
 
-   ![lsblk](./assets/images_aws/30_make_swap_1.png)
+   ![lsblk](../assets/images_aws/30_make_swap_1.png)
 
 ### Step 2: Check Free Disk Space
 
@@ -1282,7 +1282,7 @@ Since a free EC2 instance typically comes with only **1GB of RAM**, it's essenti
    ```
    **Comment:** This command shows the disk space usage in a human-readable format. Ensure there's at least **4GB** of free space.
 
-   ![Disk Free](./assets/images_aws/31_make_swap_2.png)
+   ![Disk Free](../assets/images_aws/31_make_swap_2.png)
 
 ### Step 3: Create Swap File
 
@@ -1292,7 +1292,7 @@ Since a free EC2 instance typically comes with only **1GB of RAM**, it's essenti
    ```
    **Comment:** This command quickly creates a 4GB file named `/swapfile` to be used as swap space.
 
-   ![fallocate](./assets/images_aws/32_make_swap_3.png)
+   ![fallocate](../assets/images_aws/32_make_swap_3.png)
 
    **Alternative Method Using `dd`:**
    If `fallocate` is not available or fails, use `dd`:
@@ -1314,7 +1314,7 @@ Since a free EC2 instance typically comes with only **1GB of RAM**, it's essenti
    ```
    **Comment:** Ensure that only the `root` user has access to the swap file.
 
-   ![Change Mod](./assets/images_aws/33_make_swap_4.png)
+   ![Change Mod](../assets/images_aws/33_make_swap_4.png)
 
 ### Step 5: Format the Swap File
 
@@ -1324,7 +1324,7 @@ Since a free EC2 instance typically comes with only **1GB of RAM**, it's essenti
    ```
    **Comment:** Formats the `/swapfile` as a swap area.
 
-   ![Make Swap](./assets/images_aws/34_make_swap_5.png)
+   ![Make Swap](../assets/images_aws/34_make_swap_5.png)
 
 ### Step 6: Enable the Swap File
 
@@ -1346,7 +1346,7 @@ Since a free EC2 instance typically comes with only **1GB of RAM**, it's essenti
    ```
    **Comment:** These commands display the current swap usage and confirm that the swap file is active.
 
-   ![Swap Show](./assets/images_aws/35_make_swap_6.png)
+   ![Swap Show](../assets/images_aws/35_make_swap_6.png)
 
 ### Step 8: Configure Swap to Persist After Reboot
 
@@ -1587,7 +1587,7 @@ Adding your user to the `docker` group allows you to run Docker commands without
    - Open your browser and navigate to the public IP address of your EC2 instance without specifying a port (as it's running on port 80).
    - You will be prompted to enter the login and password specified in `docker/nginx/.env`.
 
-   ![Swagger Login](./assets/images_aws/36_swagger_login.png)
+   ![Swagger Login](../assets/images_aws/36_swagger_login.png)
 
 7. **Run Docker Compose in Detached Mode:**
    ```shell

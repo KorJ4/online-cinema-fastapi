@@ -181,6 +181,57 @@ services:
     networks:
       - theater_network
 
+  redis:
+    image: redis:7-alpine
+    container_name: redis_theater
+    restart: always
+    healthcheck:
+      test: [ "CMD", "redis-cli", "ping" ]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+    networks:
+      - theater_network
+
+  celery_worker:
+    build: .
+    container_name: celery_worker_theater
+    restart: always
+    command: [ "celery", "-A", "tasks.celery_app", "worker", "--loglevel=info", "--concurrency=1" ]
+    working_dir: /usr/src/fastapi
+    env_file:
+      - .env
+    environment:
+      - PYTHONPATH=/usr/src/fastapi
+    depends_on:
+      db:
+        condition: service_healthy
+      redis:
+        condition: service_healthy
+    volumes:
+      - ./src:/usr/src/fastapi
+    networks:
+      - theater_network
+
+  celery_beat:
+    build: .
+    container_name: celery_beat_theater
+    restart: always
+    command: [ "celery", "-A", "tasks.celery_app", "beat", "--loglevel=info",
+               "--schedule", "/tmp/celerybeat-schedule" ]
+    working_dir: /usr/src/fastapi
+    env_file:
+      - .env
+    environment:
+      - PYTHONPATH=/usr/src/fastapi
+    depends_on:
+      redis:
+        condition: service_healthy
+    volumes:
+      - ./src:/usr/src/fastapi
+    networks:
+      - theater_network
+
 volumes:
   postgres_theater_data:
     driver: local

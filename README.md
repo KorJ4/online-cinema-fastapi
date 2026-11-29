@@ -36,6 +36,7 @@ Every feature below was added in its own branch and pull request.
 |---|---------|--------------|
 | 0 | Shared `get_current_user` dependency, role checks, `GET /accounts/me/`, coverage in CI | [#1](https://github.com/KorJ4/online-cinema-fastapi/pull/1) |
 | 1 | Logout (refresh token revocation), logout from all devices, resend activation link | [#2](https://github.com/KorJ4/online-cinema-fastapi/pull/2) |
+| 2 | Celery beat task that deletes expired activation / password reset / refresh tokens | [#3](https://github.com/KorJ4/online-cinema-fastapi/pull/3) |
 
 The feature list is updated by every pull request.
 
@@ -51,6 +52,22 @@ The feature list is updated by every pull request.
 Activation emails now contain a link with both `email` and `token` in the query string.
 Every JWT carries a random `jti`, so two logins in the same second no longer collide on the unique refresh token.
 
+### 2. Periodic cleanup of expired tokens (Celery beat)
+
+- `src/tasks/celery_app.py` — the Celery app (broker and results in Redis) and the beat schedule.
+- `src/tasks/tokens.py` — `delete_expired_tokens_task` removes every activation, password reset and refresh
+  token whose `expires_at` has passed and returns how many rows it deleted per table.
+- The Docker stacks run three extra containers: `redis`, `celery_worker` and `celery_beat`.
+  Beat only puts the task into Redis on schedule; the worker executes it.
+
+| Variable | Default | Meaning |
+|----------|---------|---------|
+| `CELERY_BROKER_URL` | `redis://redis:6379/0` | Where beat sends tasks |
+| `CELERY_RESULT_BACKEND` | `redis://redis:6379/1` | Where task results are stored |
+| `TOKEN_CLEANUP_INTERVAL_MINUTES` | `60` | How often the cleanup runs |
+
+Run it by hand: `docker compose -f docker-compose-dev.yml exec celery_worker celery -A tasks.celery_app call tasks.tokens.delete_expired_tokens_task`.
+
 ## Tech stack
 
 | Layer | Tools |
@@ -60,6 +77,7 @@ Every JWT carries a random `jti`, so two logins in the same second no longer col
 | Auth | JWT (python-jose), bcrypt password hashes |
 | Storage | MinIO (S3 API) for avatars, MongoDB for activity |
 | Email | aiosmtplib + Jinja2 templates, MailHog in development |
+| Background jobs | Celery 5 + Redis 7, celery beat |
 | Quality | pytest, pytest-asyncio, pytest-cov, flake8, GitHub Actions |
 | Infrastructure | Docker Compose (dev, tests, prod with nginx) |
 

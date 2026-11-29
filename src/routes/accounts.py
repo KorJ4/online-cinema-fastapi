@@ -37,7 +37,9 @@ from schemas import (
     TokenRefreshRequestSchema,
     TokenRefreshResponseSchema
 )
+from schemas.accounts import CurrentUserResponseSchema
 from schemas.user_activity import UserBaseDTO
+from security.dependencies import get_current_user
 from security.interfaces import JWTAuthManagerInterface
 from user_activity.interfaces import UserActivityRepoInterface
 
@@ -626,3 +628,24 @@ async def refresh_access_token(
     new_access_token = jwt_manager.create_access_token({"user_id": user_id})
 
     return TokenRefreshResponseSchema(access_token=new_access_token)
+
+
+@router.get(
+    "/me/",
+    response_model=CurrentUserResponseSchema,
+    summary="Current user",
+    description="Return the account of the user who owns the access token (click **Authorize** first).",
+    responses={401: {"description": "Missing, invalid or expired access token."}},
+)
+async def read_current_user(user: UserModel = Depends(get_current_user)) -> CurrentUserResponseSchema:
+    """
+    Show who is logged in.
+
+    Useful to check that a token works and which group (user / moderator / admin) the account has.
+    """
+    return CurrentUserResponseSchema(
+        id=user.id,
+        email=user.email,
+        is_active=user.is_active,
+        group=user.group.name.value,
+    )

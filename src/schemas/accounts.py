@@ -69,3 +69,18 @@ class TokenRefreshRequestSchema(BaseModel):
 class TokenRefreshResponseSchema(BaseModel):
     access_token: str
     token_type: str = "bearer"
+
+
+class CurrentUserResponseSchema(BaseModel):
+    id: int
+    email: EmailStr
+    is_active: bool
+    group: str
+
+    model_config = {
+        "json_schema_extra": {
+            "examples": [
+                {"id": 1, "email": "user@example.com", "is_active": True, "group": "user"}
+            ]
+        }
+    }

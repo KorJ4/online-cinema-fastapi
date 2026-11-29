@@ -8,9 +8,31 @@ from routes import (
 )
 from lifespan import lifespan
 
+API_DESCRIPTION = """
+Online cinema backend: user accounts, a movie catalog and purchases of movies.
+
+**How to try protected endpoints in Swagger**
+
+1. `POST /api/v1/accounts/register/` and activate the account with the token from the email
+   (MailHog in the dev stack).
+2. `POST /api/v1/accounts/login/` and copy `access_token`.
+3. Click **Authorize** (top right), paste the token and press *Authorize*.
+
+Endpoints marked with a lock need that token.
+"""
+
+OPENAPI_TAGS = [
+    {"name": "accounts", "description": "Registration, activation, login, token refresh and logout."},
+    {"name": "profiles", "description": "User profiles with avatars stored in S3 (MinIO)."},
+    {"name": "theater", "description": "Movie catalog: list, details and management."},
+    {"name": "activity", "description": "Real-time user activity over WebSockets."},
+]
+
 app = FastAPI(
-    title="Movies homework",
-    description="Description of project",
+    title="Online Cinema API",
+    description=API_DESCRIPTION,
+    version="1.0.0",
+    openapi_tags=OPENAPI_TAGS,
     lifespan=lifespan
 )
 

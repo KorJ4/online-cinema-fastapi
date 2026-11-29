@@ -56,6 +56,21 @@ async def get_current_user(
     return user
 
 
+async def get_current_user_optional(
+        credentials: Optional[HTTPAuthorizationCredentials] = Depends(bearer_scheme),
+        db: AsyncSession = Depends(get_db),
+        jwt_manager: JWTAuthManagerInterface = Depends(get_jwt_auth_manager),
+) -> Optional[UserModel]:
+    """
+    Like `get_current_user`, but anonymous requests get `None` instead of 401.
+
+    A token that is present but invalid is still rejected, so mistakes do not pass silently.
+    """
+    if credentials is None:
+        return None
+    return await get_current_user(credentials=credentials, db=db, jwt_manager=jwt_manager)
+
+
 def require_groups(*groups: UserGroupEnum) -> Callable[..., Awaitable[UserModel]]:
     """
     Build a dependency that lets only users from the given groups through.

@@ -80,12 +80,17 @@ async def paginate_movies(
         page: int,
         per_page: int,
         base_path: str,
+        empty_ok: bool = False,
 ) -> MovieListResponseSchema:
     """
     Count, sort and slice a movie query and build the paginated response with links.
+
+    The catalog answers 404 when nothing matches; personal lists (`empty_ok=True`) return an empty page.
     """
     total_items = (await db.execute(select(func.count()).select_from(stmt.subquery()))).scalar() or 0
     if not total_items:
+        if empty_ok:
+            return MovieListResponseSchema(movies=[], prev_page=None, next_page=None, total_pages=0, total_items=0)
         raise HTTPException(status_code=404, detail="No movies found.")
 
     offset = (page - 1) * per_page

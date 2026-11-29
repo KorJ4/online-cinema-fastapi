@@ -34,9 +34,22 @@ Every feature below was added in its own branch and pull request.
 
 | # | Feature | Pull request |
 |---|---------|--------------|
-| 0 | Shared `get_current_user` dependency, role checks, `GET /accounts/me/`, coverage in CI | project setup |
+| 0 | Shared `get_current_user` dependency, role checks, `GET /accounts/me/`, coverage in CI | [#1](https://github.com/KorJ4/online-cinema-fastapi/pull/1) |
+| 1 | Logout (refresh token revocation), logout from all devices, resend activation link | [#2](https://github.com/KorJ4/online-cinema-fastapi/pull/2) |
 
 The feature list is updated by every pull request.
+
+### 1. Logout and activation resend
+
+| Method | Endpoint | Auth | What it does |
+|--------|----------|------|--------------|
+| POST | `/api/v1/accounts/logout/` | — | Body `{"refresh_token": "..."}`. Deletes this refresh token, so `/refresh/` stops working for the session. |
+| POST | `/api/v1/accounts/logout-all/` | user | Deletes every refresh token of the current user ("log out everywhere"). |
+| POST | `/api/v1/accounts/activate/resend/` | — | Body `{"email": "..."}`. Gives an inactive account a new 24-hour token and emails the link. Always answers the same message, so it does not reveal which emails are registered. |
+| GET | `/api/v1/accounts/me/` | user | Shows the current user and group. |
+
+Activation emails now contain a link with both `email` and `token` in the query string.
+Every JWT carries a random `jti`, so two logins in the same second no longer collide on the unique refresh token.
 
 ## Tech stack
 

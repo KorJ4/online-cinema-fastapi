@@ -84,3 +84,15 @@ class CurrentUserResponseSchema(BaseModel):
             ]
         }
     }
+
+
+class ActivationResendRequestSchema(BaseModel):
+    email: EmailStr
+
+    model_config = {"json_schema_extra": {"examples": [{"email": "user@example.com"}]}}
+
+
+class LogoutRequestSchema(BaseModel):
+    refresh_token: str
+
+    model_config = {"json_schema_extra": {"examples": [{"refresh_token": "<refresh token from /login/>"}]}}

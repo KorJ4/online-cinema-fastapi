@@ -1,5 +1,6 @@
-from datetime import datetime, timezone
+from datetime import datetime, timedelta, timezone
 from typing import cast
+from urllib.parse import urlencode
 
 from fastapi import APIRouter, Depends, status, HTTPException
 from sqlalchemy import select, delete
@@ -37,13 +38,29 @@ from schemas import (
     TokenRefreshRequestSchema,
     TokenRefreshResponseSchema
 )
-from schemas.accounts import CurrentUserResponseSchema
+from schemas.accounts import (
+    ActivationResendRequestSchema,
+    CurrentUserResponseSchema,
+    LogoutRequestSchema
+)
 from schemas.user_activity import UserBaseDTO
 from security.dependencies import get_current_user
 from security.interfaces import JWTAuthManagerInterface
+from security.utils import generate_secure_token
 from user_activity.interfaces import UserActivityRepoInterface
 
 router = APIRouter()
+
+ACTIVATION_TOKEN_LIFETIME = timedelta(days=1)
+
+
+def build_activation_link(base_url: str, email: str, token: str) -> str:
+    """
+    Build the link sent in activation emails, e.g. `.../activate/?email=a%40b.com&token=abc`.
+
+    The frontend reads both query parameters and calls `POST /accounts/activate/`.
+    """
+    return f"{base_url}?{urlencode({'email': email, 'token': token})}"
 
 
 @router.post(
@@ -78,7 +95,8 @@ router = APIRouter()
 async def register_user(
         user_data: UserRegistrationRequestSchema,
         db: AsyncSession = Depends(get_db),
-        email_sender: EmailSenderInterface = Depends(get_accounts_email_notificator)
+        email_sender: EmailSenderInterface = Depends(get_accounts_email_notificator),
+        settings: BaseAppSettings = Depends(get_settings),
 ) -> UserRegistrationResponseSchema:
     """
     Endpoint for user registration.
@@ -139,11 +157,9 @@ async def register_user(
             detail="An error occurred during user creation."
         ) from e
     else:
-        activation_link = "http://127.0.0.1/accounts/activate/"
-
         await email_sender.send_activation_email(
             new_user.email,
-            activation_link
+            build_activation_link(settings.ACTIVATION_LINK_URL, new_user.email, activation_token.token)
         )
         return UserRegistrationResponseSchema.model_validate(new_user)
 
@@ -649,3 +665,124 @@ async def read_current_user(user: UserModel = Depends(get_current_user)) -> Curr
         is_active=user.is_active,
         group=user.group.name.value,
     )
+
+
+RESEND_ACTIVATION_MESSAGE = (
+    "If an account with this email exists and is not activated yet, "
+    "a new activation link has been sent."
+)
+
+
+@router.post(
+    "/activate/resend/",
+    response_model=MessageResponseSchema,
+    summary="Resend activation link",
+    description=(
+        "Send a fresh activation token to a registered but not yet activated account. "
+        "Use it when the first token has expired (tokens live 24 hours). "
+        "The answer is the same for unknown, active and inactive emails, so the endpoint "
+        "cannot be used to find out who is registered."
+    ),
+    responses={
+        200: {"content": {"application/json": {"example": {"message": RESEND_ACTIVATION_MESSAGE}}}},
+        500: {"description": "The new token could not be saved."},
+    },
+)
+async def resend_activation_link(
+        data: ActivationResendRequestSchema,
+        db: AsyncSession = Depends(get_db),
+        email_sender: EmailSenderInterface = Depends(get_accounts_email_notificator),
+        settings: BaseAppSettings = Depends(get_settings),
+) -> MessageResponseSchema:
+    """
+    Replace the user's activation token with a new one and email the new link.
+
+    The old token stops working immediately, because the same database row gets a new value.
+    """
+    stmt = (
+        select(UserModel)
+        .options(joinedload(UserModel.activation_token))
+        .where(UserModel.email == data.email)
+    )
+    user = (await db.execute(stmt)).scalars().first()
+    if not user or user.is_active:
+        return MessageResponseSchema(message=RESEND_ACTIVATION_MESSAGE)
+
+    expires_at = datetime.now(timezone.utc) + ACTIVATION_TOKEN_LIFETIME
+    try:
+        token_record = user.activation_token
+        if token_record is None:
+            token_record = ActivationTokenModel(user_id=user.id, expires_at=expires_at)
+            db.add(token_record)
+        else:
+            token_record.token = generate_secure_token()
+            token_record.expires_at = expires_at
+        await db.commit()
+    except SQLAlchemyError as error:
+        await db.rollback()
+        raise HTTPException(
+            status_code=status.HTTP_500_INTERNAL_SERVER_ERROR,
+            detail="An error occurred while creating a new activation token.",
+        ) from error
+
+    await email_sender.send_activation_email(
+        user.email,
+        build_activation_link(settings.ACTIVATION_LINK_URL, user.email, token_record.token),
+    )
+    return MessageResponseSchema(message=RESEND_ACTIVATION_MESSAGE)
+
+
+@router.post(
+    "/logout/",
+    response_model=MessageResponseSchema,
+    summary="Log out (revoke a refresh token)",
+    description=(
+        "Delete the given refresh token from the database. After that `POST /accounts/refresh/` "
+        "with this token answers `401`, so no new access tokens can be issued for this session. "
+        "An access token that was already issued stays valid until it expires (it is short-lived)."
+    ),
+    responses={
+        200: {"content": {"application/json": {"example": {"message": "Logged out successfully."}}}},
+        401: {"description": "The refresh token is unknown or was already revoked."},
+    },
+)
+async def logout_user(
+        data: LogoutRequestSchema,
+        db: AsyncSession = Depends(get_db),
+) -> MessageResponseSchema:
+    """
+    Revoke one session: the refresh token itself proves who is logging out.
+    """
+    stmt = select(RefreshTokenModel).where(RefreshTokenModel.token == data.refresh_token)
+    token_record = (await db.execute(stmt)).scalars().first()
+    if not token_record:
+        raise HTTPException(
+            status_code=status.HTTP_401_UNAUTHORIZED,
+            detail="Refresh token not found.",
+        )
+
+    await db.delete(token_record)
+    await db.commit()
+    return MessageResponseSchema(message="Logged out successfully.")
+
+
+@router.post(
+    "/logout-all/",
+    response_model=MessageResponseSchema,
+    summary="Log out from all devices",
+    description="Revoke every refresh token of the current user. Requires an access token.",
+    responses={
+        200: {"content": {"application/json": {"example": {"message": "Revoked 3 session(s)."}}}},
+        401: {"description": "Missing, invalid or expired access token."},
+    },
+)
+async def logout_all_sessions(
+        user: UserModel = Depends(get_current_user),
+        db: AsyncSession = Depends(get_db),
+) -> MessageResponseSchema:
+    """
+    Delete all refresh tokens that belong to the logged-in user.
+    """
+    result = await db.execute(delete(RefreshTokenModel).where(RefreshTokenModel.user_id == user.id))
+    await db.commit()
+    return MessageResponseSchema(message=f"Revoked {result.rowcount} session(s).")

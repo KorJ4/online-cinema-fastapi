@@ -42,6 +42,8 @@ anyio = "^4.10"
 pymongo = "^4.17.0"
 greenlet = "^3.1.1"
 pytest-cov = "^6.0.0"
+celery = "^5.5.0"
+redis = "^6.0.0"
 
 [tool.coverage.run]
 source = ["src"]

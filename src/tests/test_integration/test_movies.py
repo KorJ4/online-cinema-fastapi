@@ -356,7 +356,7 @@ async def test_get_movie_by_id_fields_match_database(client, db_session, seed_da
 
 
 @pytest.mark.asyncio
-async def test_create_movie_and_related_models(client, db_session):
+async def test_create_movie_and_related_models(client, db_session, moderator_headers):
     """
     Test that a new movie is created successfully and related models
     (genres, actors, languages) are created if they do not exist.
@@ -375,7 +375,7 @@ async def test_create_movie_and_related_models(client, db_session):
         "languages": ["English", "French"]
     }
 
-    response = await client.post("/api/v1/theater/movies/", json=movie_data)
+    response = await client.post("/api/v1/theater/movies/", json=movie_data, headers=moderator_headers)
     assert response.status_code == 201, f"Expected status code 201, but got {response.status_code}"
 
     response_data = response.json()
@@ -409,7 +409,7 @@ async def test_create_movie_and_related_models(client, db_session):
 
 
 @pytest.mark.asyncio
-async def test_create_movie_duplicate_error(client, db_session, seed_database):
+async def test_create_movie_duplicate_error(client, db_session, seed_database, moderator_headers):
     """
     Test that trying to create a movie with the same name and date as an existing movie
     results in a 409 conflict error.
@@ -433,7 +433,7 @@ async def test_create_movie_duplicate_error(client, db_session, seed_database):
         "languages": ["Spanish"]
     }
 
-    response = await client.post("/api/v1/theater/movies/", json=movie_data)
+    response = await client.post("/api/v1/theater/movies/", json=movie_data, headers=moderator_headers)
     assert response.status_code == 409, f"Expected status code 409, but got {response.status_code}"
 
     response_data = response.json()
@@ -446,7 +446,7 @@ async def test_create_movie_duplicate_error(client, db_session, seed_database):
 
 
 @pytest.mark.asyncio
-async def test_delete_movie_success(client, db_session, seed_database):
+async def test_delete_movie_success(client, db_session, seed_database, moderator_headers):
     """
     Test the `/movies/{movie_id}/` endpoint for successful movie deletion.
     """
@@ -457,7 +457,7 @@ async def test_delete_movie_success(client, db_session, seed_database):
 
     movie_id = movie.id
 
-    response = await client.delete(f"/api/v1/theater/movies/{movie_id}/")
+    response = await client.delete(f"/api/v1/theater/movies/{movie_id}/", headers=moderator_headers)
     assert response.status_code == 204, f"Expected status code 204, but got {response.status_code}"
 
     stmt_check = select(MovieModel).where(MovieModel.id == movie_id)
@@ -467,13 +467,13 @@ async def test_delete_movie_success(client, db_session, seed_database):
 
 
 @pytest.mark.asyncio
-async def test_delete_movie_not_found(client):
+async def test_delete_movie_not_found(client, moderator_headers):
     """
     Test the `/movies/{movie_id}/` endpoint with a non-existent movie ID.
     """
     non_existent_id = 99999
 
-    response = await client.delete(f"/api/v1/theater/movies/{non_existent_id}/")
+    response = await client.delete(f"/api/v1/theater/movies/{non_existent_id}/", headers=moderator_headers)
     assert response.status_code == 404, f"Expected status code 404, but got {response.status_code}"
 
     response_data = response.json()
@@ -484,7 +484,7 @@ async def test_delete_movie_not_found(client):
 
 
 @pytest.mark.asyncio
-async def test_update_movie_success(client, db_session, seed_database):
+async def test_update_movie_success(client, db_session, seed_database, moderator_headers):
     """
     Test the `/movies/{movie_id}/` endpoint for successfully updating a movie's details.
     """
@@ -499,7 +499,9 @@ async def test_update_movie_success(client, db_session, seed_database):
         "score": 95.0,
     }
 
-    response = await client.patch(f"/api/v1/theater/movies/{movie_id}/", json=update_data)
+    response = await client.patch(
+        f"/api/v1/theater/movies/{movie_id}/", json=update_data, headers=moderator_headers
+    )
     assert response.status_code == 200, f"Expected status code 200, but got {response.status_code}"
 
     response_data = response.json()
@@ -518,7 +520,7 @@ async def test_update_movie_success(client, db_session, seed_database):
 
 
 @pytest.mark.asyncio
-async def test_update_movie_not_found(client):
+async def test_update_movie_not_found(client, moderator_headers):
     """
     Test the `/movies/{movie_id}/` endpoint with a non-existent movie ID.
     """
@@ -528,7 +530,9 @@ async def test_update_movie_not_found(client):
         "score": 90.0
     }
 
-    response = await client.patch(f"/api/v1/theater/movies/{non_existent_id}/", json=update_data)
+    response = await client.patch(
+        f"/api/v1/theater/movies/{non_existent_id}/", json=update_data, headers=moderator_headers
+    )
     assert response.status_code == 404, f"Expected status code 404, but got {response.status_code}"
 
     response_data = response.json()

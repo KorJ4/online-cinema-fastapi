@@ -1,0 +1,125 @@
+# Online Cinema API
+
+Backend for an online cinema: people register, browse a movie catalog, react to and discuss movies,
+keep favorites, put movies into a cart and buy them with Stripe.
+Built with **FastAPI**, **SQLAlchemy 2 (async)**, **PostgreSQL**, **Alembic**, **Celery + Redis**,
+**MinIO (S3)**, **MongoDB** and **Docker**.
+
+The project grew out of the Mate academy "Online Cinema" homework series (parts 1–5).
+Every feature below was added in its own branch and pull request.
+
+## Contents
+
+- [Features](#features)
+- [Tech stack](#tech-stack)
+- [Run locally with Docker](#run-locally-with-docker)
+- [Run tests and coverage](#run-tests-and-coverage)
+- [API documentation and authorization](#api-documentation-and-authorization)
+- [Project structure](#project-structure)
+- [Deployment](#deployment)
+
+## Features
+
+### Base (from parts 1–5)
+
+| Area | What it does |
+|------|--------------|
+| Accounts | Register with email + password, activate the account by a token sent by email, log in (JWT access + refresh tokens), refresh the access token, reset a forgotten password. |
+| User groups | Every user belongs to `user`, `moderator` or `admin`. |
+| Profiles | First/last name, gender, date of birth, info and an avatar uploaded to MinIO (S3). |
+| Movies | Paginated list, details, create/update/delete with genres, actors, languages and country. |
+| Activity | Real-time user activity stream over WebSockets, stored in MongoDB. |
+
+### Added in this project
+
+| # | Feature | Pull request |
+|---|---------|--------------|
+| 0 | Shared `get_current_user` dependency, role checks, `GET /accounts/me/`, coverage in CI | project setup |
+
+The feature list is updated by every pull request.
+
+## Tech stack
+
+| Layer | Tools |
+|-------|-------|
+| Web framework | FastAPI, Pydantic v2, Uvicorn / Gunicorn |
+| Database | PostgreSQL 17 (SQLite in memory for tests), SQLAlchemy 2 async, Alembic |
+| Auth | JWT (python-jose), bcrypt password hashes |
+| Storage | MinIO (S3 API) for avatars, MongoDB for activity |
+| Email | aiosmtplib + Jinja2 templates, MailHog in development |
+| Quality | pytest, pytest-asyncio, pytest-cov, flake8, GitHub Actions |
+| Infrastructure | Docker Compose (dev, tests, prod with nginx) |
+
+## Run locally with Docker
+
+```bash
+git clone https://github.com/KorJ4/online-cinema-fastapi.git
+cd online-cinema-fastapi
+cp .env.sample .env            # adjust passwords if you like
+docker compose -f docker-compose-dev.yml up --build
+```
+
+| Service | URL |
+|---------|-----|
+| API + Swagger | http://localhost:8000/docs |
+| ReDoc | http://localhost:8000/redoc |
+| MailHog (read activation emails) | http://localhost:8025 |
+| pgAdmin | http://localhost:3333 |
+| MinIO console | http://localhost:9001 |
+
+The `migrator` container applies Alembic migrations and seeds movies from
+`src/database/seed_data/imdb_movies.csv` on the first start.
+
+## Run tests and coverage
+
+Tests use an in-memory SQLite database, so no Docker is needed for them.
+
+```bash
+poetry install
+poetry run flake8 src
+poetry run pytest src/tests/test_integration src/tests/test_unit --cov --cov-report=term-missing
+poetry run pytest src/tests/test_integration src/tests/test_unit --cov --cov-report=html   # open htmlcov/index.html
+```
+
+End-to-end tests (real MailHog, MinIO and MongoDB) run in Docker:
+
+```bash
+docker compose -f docker-compose-tests.yml up --build --abort-on-container-exit --exit-code-from web
+```
+
+GitHub Actions runs flake8, all tests with coverage (the table is on the job summary page,
+the HTML report is attached as the `coverage-report` artifact) and the e2e suite for every pull request.
+
+## API documentation and authorization
+
+Interactive docs live at `/docs` (Swagger UI) and `/redoc`. Every endpoint has a summary,
+a description, request/response schemas and the possible error codes.
+
+To call endpoints with a lock icon:
+
+1. `POST /api/v1/accounts/register/` — create an account.
+2. Open MailHog, copy the activation token and call `POST /api/v1/accounts/activate/`.
+3. `POST /api/v1/accounts/login/` — copy `access_token` from the response.
+4. Press **Authorize** in Swagger and paste the token. `GET /api/v1/accounts/me/` shows who you are.
+
+Moderator and admin endpoints check the user group and answer `403` to regular users.
+
+## Project structure
+
+```
+src/
+├── config/          settings and dependency providers
+├── database/        SQLAlchemy models, sessions, Alembic migrations, seed data
+├── routes/          FastAPI routers (one file per area)
+├── schemas/         Pydantic request/response models
+├── security/        JWT manager, password hashing, current-user and role dependencies
+├── notifications/   email sender and templates
+├── storages/        S3 (MinIO) client
+├── user_activity/   WebSocket activity tracking
+└── tests/           integration, unit and e2e tests with fakes and stubs
+```
+
+## Deployment
+
+`docker-compose-prod.yml` runs the stack behind nginx with Basic Auth on the docs.
+The step-by-step AWS EC2 guide is in [docs/deploy_aws_ec2.md](docs/deploy_aws_ec2.md).

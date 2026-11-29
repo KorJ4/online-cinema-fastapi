@@ -8,7 +8,8 @@ from database import (
     reset_database,
     get_db_contextmanager,
     UserGroupEnum,
-    UserGroupModel
+    UserGroupModel,
+    UserModel
 )
 from database.populate import CSVDatabaseSeeder
 from main import app
@@ -287,3 +288,46 @@ async def cleanup_mongo_user_activity(mongo_db):
     """
     yield
     await mongo_db["user_activity"].delete_many({})
+
+
+@pytest_asyncio.fixture(scope="function")
+async def user_factory(db_session, seed_user_groups):
+    """
+    Create users directly in the database.
+
+    Usage: ``user = await user_factory("a@example.com", group=UserGroupEnum.MODERATOR)``.
+    Users are active by default so they can call protected endpoints straight away.
+    """
+
+    async def create(
+            email: str = "user@example.com",
+            password: str = "StrongPass123!",
+            group: UserGroupEnum = UserGroupEnum.USER,
+            is_active: bool = True,
+    ) -> UserModel:
+        group_id = (
+            await db_session.execute(select(UserGroupModel.id).where(UserGroupModel.name == group))
+        ).scalar_one()
+        user = UserModel.create(email=email, raw_password=password, group_id=group_id)
+        user.is_active = is_active
+        db_session.add(user)
+        await db_session.commit()
+        await db_session.refresh(user)
+        return user
+
+    return create
+
+
+@pytest_asyncio.fixture(scope="function")
+async def auth_headers(jwt_manager):
+    """
+    Build an ``Authorization: Bearer <access token>`` header for a user.
+
+    Usage: ``await client.get(url, headers=auth_headers(user))``.
+    """
+
+    def make(user: UserModel) -> dict[str, str]:
+        token = jwt_manager.create_access_token({"user_id": user.id})
+        return {"Authorization": f"Bearer {token}"}
+
+    return make

@@ -331,3 +331,12 @@ async def auth_headers(jwt_manager):
         return {"Authorization": f"Bearer {token}"}
 
     return make
+
+
+@pytest_asyncio.fixture(scope="function")
+async def moderator_headers(user_factory, auth_headers):
+    """
+    Authorization header of a user from the ``moderator`` group (allowed to manage movies).
+    """
+    moderator = await user_factory(email="moderator@example.com", group=UserGroupEnum.MODERATOR)
+    return auth_headers(moderator)

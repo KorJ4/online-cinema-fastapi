@@ -1,5 +1,5 @@
 from fastapi import APIRouter, Depends, HTTPException, Query
-from sqlalchemy import select, func
+from sqlalchemy import Select, select, func
 from sqlalchemy.exc import IntegrityError
 from sqlalchemy.ext.asyncio import AsyncSession
 from sqlalchemy.orm import joinedload
@@ -9,14 +9,23 @@ from database import (
     CountryModel,
     GenreModel,
     ActorModel,
-    LanguageModel
+    LanguageModel,
+    MoviesGenresModel,
+    UserModel
+)
+from routes.movie_filters import (
+    MovieFilters,
+    apply_movie_filters,
+    apply_movie_sorting,
+    get_movie_filters
 )
 from schemas import (
     MovieListResponseSchema,
     MovieListItemSchema,
     MovieDetailSchema
 )
-from schemas.movies import MovieCreateSchema, MovieUpdateSchema
+from schemas.movies import GenreWithCountSchema, MovieCreateSchema, MovieUpdateSchema
+from security.dependencies import require_staff
 
 router = APIRouter()
 
@@ -24,12 +33,12 @@ router = APIRouter()
 @router.get(
     "/movies/",
     response_model=MovieListResponseSchema,
-    summary="Get a paginated list of movies",
+    summary="List, search, filter and sort movies",
     description=(
-            "<h3>This endpoint retrieves a paginated list of movies from the database. "
-            "Clients can specify the `page` number and the number of items per page using `per_page`. "
-            "The response includes details about the movies, total pages, and total items, "
-            "along with links to the previous and next pages if applicable.</h3>"
+        "Paginated movie catalog. All filters are optional and can be combined, for example "
+        "`?search=war&genre=Drama&year_from=2000&min_score=70&sort_by=score&order=desc`. "
+        "`prev_page` / `next_page` links keep the same filters. "
+        "Answers 404 when nothing matches."
     ),
     responses={
         404: {
@@ -39,67 +48,84 @@ router = APIRouter()
                     "example": {"detail": "No movies found."}
                 }
             },
-        }
+        },
+        422: {"description": "Wrong parameter, e.g. `year_from` greater than `year_to`."},
     }
 )
 async def get_movie_list(
         page: int = Query(1, ge=1, description="Page number (1-based index)"),
         per_page: int = Query(10, ge=1, le=20, description="Number of items per page"),
+        filters: MovieFilters = Depends(get_movie_filters),
         db: AsyncSession = Depends(get_db),
 ) -> MovieListResponseSchema:
     """
-    Fetch a paginated list of movies from the database (asynchronously).
+    Fetch one page of movies that match the filters.
 
-    This function retrieves a paginated list of movies, allowing the client to specify
-    the page number and the number of items per page. It calculates the total pages
-    and provides links to the previous and next pages when applicable.
-
-    :param page: The page number to retrieve (1-based index, must be >= 1).
-    :type page: int
-    :param per_page: The number of items to display per page (must be between 1 and 20).
-    :type per_page: int
-    :param db: The async SQLAlchemy database session (provided via dependency injection).
-    :type db: AsyncSession
-
-    :return: A response containing the paginated list of movies and metadata.
-    :rtype: MovieListResponseSchema
-
-    :raises HTTPException: Raises a 404 error if no movies are found for the requested page.
+    Steps: build one filtered query → count its rows → sort → take `per_page` rows from `offset`.
     """
-    offset = (page - 1) * per_page
+    return await paginate_movies(
+        db=db,
+        stmt=apply_movie_filters(select(MovieModel), filters),
+        filters=filters,
+        page=page,
+        per_page=per_page,
+        base_path="/theater/movies/",
+    )
 
-    count_stmt = select(func.count(MovieModel.id))
-    result_count = await db.execute(count_stmt)
-    total_items = result_count.scalar() or 0
 
+async def paginate_movies(
+        db: AsyncSession,
+        stmt: Select,
+        filters: MovieFilters,
+        page: int,
+        per_page: int,
+        base_path: str,
+) -> MovieListResponseSchema:
+    """
+    Count, sort and slice a movie query and build the paginated response with links.
+    """
+    total_items = (await db.execute(select(func.count()).select_from(stmt.subquery()))).scalar() or 0
     if not total_items:
         raise HTTPException(status_code=404, detail="No movies found.")
 
-    order_by = MovieModel.default_order_by()
-    stmt = select(MovieModel)
-    if order_by:
-        stmt = stmt.order_by(*order_by)
-
-    stmt = stmt.offset(offset).limit(per_page)
-
-    result_movies = await db.execute(stmt)
+    offset = (page - 1) * per_page
+    result_movies = await db.execute(apply_movie_sorting(stmt, filters).offset(offset).limit(per_page))
     movies = result_movies.scalars().all()
-
     if not movies:
         raise HTTPException(status_code=404, detail="No movies found.")
 
-    movie_list = [MovieListItemSchema.model_validate(movie) for movie in movies]
-
     total_pages = (total_items + per_page - 1) // per_page
-
-    response = MovieListResponseSchema(
-        movies=movie_list,
-        prev_page=f"/theater/movies/?page={page - 1}&per_page={per_page}" if page > 1 else None,
-        next_page=f"/theater/movies/?page={page + 1}&per_page={per_page}" if page < total_pages else None,
+    extra = filters.query_string()
+    return MovieListResponseSchema(
+        movies=[MovieListItemSchema.model_validate(movie) for movie in movies],
+        prev_page=f"{base_path}?page={page - 1}&per_page={per_page}{extra}" if page > 1 else None,
+        next_page=f"{base_path}?page={page + 1}&per_page={per_page}{extra}" if page < total_pages else None,
         total_pages=total_pages,
         total_items=total_items,
     )
-    return response
+
+
+@router.get(
+    "/genres/",
+    response_model=list[GenreWithCountSchema],
+    summary="List genres with the number of movies",
+    description=(
+        "All genres sorted by name, each with `movie_count`. "
+        "To open the movies of a genre call `GET /theater/movies/?genre=<name>`."
+    ),
+)
+async def get_genres(db: AsyncSession = Depends(get_db)) -> list[GenreWithCountSchema]:
+    """
+    Count movies per genre with one GROUP BY query (genres without movies show 0).
+    """
+    stmt = (
+        select(GenreModel.id, GenreModel.name, func.count(MoviesGenresModel.c.movie_id).label("movie_count"))
+        .outerjoin(MoviesGenresModel, MoviesGenresModel.c.genre_id == GenreModel.id)
+        .group_by(GenreModel.id, GenreModel.name)
+        .order_by(GenreModel.name)
+    )
+    rows = (await db.execute(stmt)).all()
+    return [GenreWithCountSchema(id=row.id, name=row.name, movie_count=row.movie_count) for row in rows]
 
 
 @router.post(
@@ -113,6 +139,8 @@ async def get_movie_list(
             "will be created or linked automatically.</h3>"
     ),
     responses={
+        401: {"description": "Missing, invalid or expired access token."},
+        403: {"description": "Only moderators and admins can manage movies."},
         201: {
             "description": "Movie created successfully.",
         },
@@ -129,7 +157,8 @@ async def get_movie_list(
 )
 async def create_movie(
         movie_data: MovieCreateSchema,
-        db: AsyncSession = Depends(get_db)
+        db: AsyncSession = Depends(get_db),
+        _staff: UserModel = Depends(require_staff),
 ) -> MovieDetailSchema:
     """
     Add a new movie to the database.
@@ -308,6 +337,8 @@ async def get_movie_by_id(
             "a 404 error will be returned.</p>"
     ),
     responses={
+        401: {"description": "Missing, invalid or expired access token."},
+        403: {"description": "Only moderators and admins can manage movies."},
         204: {
             "description": "Movie deleted successfully."
         },
@@ -325,9 +356,10 @@ async def get_movie_by_id(
 async def delete_movie(
         movie_id: int,
         db: AsyncSession = Depends(get_db),
-):
+        _staff: UserModel = Depends(require_staff),
+) -> None:
     """
-    Delete a specific movie by its ID.
+    Delete a specific movie by its ID.  Only moderators and admins.
 
     This function deletes a movie identified by its unique ID.
     If the movie does not exist, a 404 error is raised.
@@ -367,6 +399,8 @@ async def delete_movie(
             "the given ID does not exist, a 404 error is returned.</p>"
     ),
     responses={
+        401: {"description": "Missing, invalid or expired access token."},
+        403: {"description": "Only moderators and admins can manage movies."},
         200: {
             "description": "Movie updated successfully.",
             "content": {
@@ -389,7 +423,8 @@ async def update_movie(
         movie_id: int,
         movie_data: MovieUpdateSchema,
         db: AsyncSession = Depends(get_db),
-):
+        _staff: UserModel = Depends(require_staff),
+) -> dict[str, str]:
     """
     Update a specific movie by its ID.
 

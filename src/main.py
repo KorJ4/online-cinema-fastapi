@@ -24,7 +24,7 @@ Endpoints marked with a lock need that token.
 OPENAPI_TAGS = [
     {"name": "accounts", "description": "Registration, activation, login, token refresh and logout."},
     {"name": "profiles", "description": "User profiles with avatars stored in S3 (MinIO)."},
-    {"name": "theater", "description": "Movie catalog: list, details and management."},
+    {"name": "theater", "description": "Movie catalog: search, filters, sorting, genres; moderators manage movies."},
     {"name": "activity", "description": "Real-time user activity over WebSockets."},
 ]
 

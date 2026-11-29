@@ -60,6 +60,16 @@ class GenreSchema(BaseModel):
     }
 
 
+class GenreWithCountSchema(BaseModel):
+    id: int
+    name: str
+    movie_count: int
+
+    model_config = {
+        "json_schema_extra": {"examples": [{"id": 1, "name": "Drama", "movie_count": 42}]}
+    }
+
+
 class ActorSchema(BaseModel):
     id: int
     name: str

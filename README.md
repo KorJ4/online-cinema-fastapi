@@ -37,6 +37,7 @@ Every feature below was added in its own branch and pull request.
 | 0 | Shared `get_current_user` dependency, role checks, `GET /accounts/me/`, coverage in CI | [#1](https://github.com/KorJ4/online-cinema-fastapi/pull/1) |
 | 1 | Logout (refresh token revocation), logout from all devices, resend activation link | [#2](https://github.com/KorJ4/online-cinema-fastapi/pull/2) |
 | 2 | Celery beat task that deletes expired activation / password reset / refresh tokens | [#3](https://github.com/KorJ4/online-cinema-fastapi/pull/3) |
+| 3 | Catalog search, filters, sorting, genres with movie counts, moderator-only movie management | [#4](https://github.com/KorJ4/online-cinema-fastapi/pull/4) |
 
 The feature list is updated by every pull request.
 
@@ -67,6 +68,31 @@ Every JWT carries a random `jti`, so two logins in the same second no longer col
 | `TOKEN_CLEANUP_INTERVAL_MINUTES` | `60` | How often the cleanup runs |
 
 Run it by hand: `docker compose -f docker-compose-dev.yml exec celery_worker celery -A tasks.celery_app call tasks.tokens.delete_expired_tokens_task`.
+
+### 3. Catalog search, filters and sorting
+
+`GET /api/v1/theater/movies/` accepts these optional query parameters (they can be combined):
+
+| Parameter | Example | Meaning |
+|-----------|---------|---------|
+| `search` | `war` | Case-insensitive text in the title, the overview or an actor's name |
+| `genre` | `Drama` | Movies that have this genre |
+| `actor` | `Tom Hanks` | Movies with this actor |
+| `country` | `US` | Country code |
+| `language` | `English` | Spoken language |
+| `status` | `Released` | `Released`, `Post Production`, `In Production` |
+| `year_from`, `year_to` | `2000`, `2010` | Release year range |
+| `min_score`, `max_score` | `70`, `100` | Score range (0–100) |
+| `sort_by` | `score` | `id` (default), `name`, `date`, `score`, `budget`, `revenue` |
+| `order` | `asc` | `desc` (default) or `asc` |
+
+Example: `/api/v1/theater/movies/?search=war&genre=Drama&year_from=2000&sort_by=score&order=desc`.
+`prev_page` and `next_page` keep the filters. Wrong ranges (`year_from > year_to`) answer `422`.
+
+| Method | Endpoint | Auth | What it does |
+|--------|----------|------|--------------|
+| GET | `/api/v1/theater/genres/` | — | Every genre with `movie_count`, sorted by name |
+| POST / PATCH / DELETE | `/api/v1/theater/movies/...` | moderator, admin | Create, update, delete movies (regular users get `403`) |
 
 ## Tech stack
 

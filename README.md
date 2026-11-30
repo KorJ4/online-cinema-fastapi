@@ -5,7 +5,7 @@ keep favorites, put movies into a cart and buy them with Stripe.
 
 - 37 REST endpoints documented in Swagger, JWT auth with `user` / `moderator` / `admin` roles
 - 8 features added in separate pull requests, each with its own tests and Alembic migration
-- ~200 automated tests (integration + unit) with coverage reported in CI
+- 208 automated tests (integration, unit and e2e), about 90% line coverage reported in CI
 Built with **FastAPI**, **SQLAlchemy 2 (async)**, **PostgreSQL**, **Alembic**, **Celery + Redis**,
 **MinIO (S3)**, **MongoDB** and **Docker**.
 

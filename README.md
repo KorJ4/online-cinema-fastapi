@@ -39,6 +39,7 @@ Every feature below was added in its own branch and pull request.
 | 2 | Celery beat task that deletes expired activation / password reset / refresh tokens | [#3](https://github.com/KorJ4/online-cinema-fastapi/pull/3) |
 | 3 | Catalog search, filters, sorting, genres with movie counts, moderator-only movie management | [#4](https://github.com/KorJ4/online-cinema-fastapi/pull/4) |
 | 4 | Likes / dislikes, 1–10 ratings, movie stats, sorting by popularity | [#5](https://github.com/KorJ4/online-cinema-fastapi/pull/5) |
+| 5 | Comment threads with replies, comment likes, notifications | [#6](https://github.com/KorJ4/online-cinema-fastapi/pull/6) |
 
 The feature list is updated by every pull request.
 
@@ -106,6 +107,21 @@ Example: `/api/v1/theater/movies/?search=war&genre=Drama&year_from=2000&sort_by=
 | GET | `/api/v1/theater/movies/{id}/stats/` | optional | `likes`, `dislikes`, `average_rating`, `ratings_count`; with a token also `my_reaction`, `my_rating` |
 
 The catalog can be sorted by popularity: `?sort_by=likes` or `?sort_by=rating`.
+
+### 5. Comments and notifications
+
+| Method | Endpoint | Auth | What it does |
+|--------|----------|------|--------------|
+| GET | `/api/v1/theater/movies/{id}/comments/` | — | Threads: top-level comments with `likes` and nested `replies` |
+| POST | `/api/v1/theater/movies/{id}/comments/` | user | `{"text": "..."}` or `{"text": "...", "parent_id": 5}` to reply |
+| DELETE | `/api/v1/theater/comments/{id}/` | author, moderator, admin | Deletes the comment with all its replies |
+| POST / DELETE | `/api/v1/theater/comments/{id}/like/` | user | Like / unlike a comment |
+| GET | `/api/v1/notifications/?unread_only=true` | user | My notifications and `unread_count` |
+| POST | `/api/v1/notifications/{id}/read/` | user | Mark one as read |
+| POST | `/api/v1/notifications/read-all/` | user | Mark all as read |
+
+A reply creates a `comment_reply` notification and a like creates a `comment_like` notification
+for the comment's author (nobody is notified about their own actions).
 
 ## Tech stack
 

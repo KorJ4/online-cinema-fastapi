@@ -5,7 +5,9 @@ from routes import (
     accounts_router,
     profiles_router,
     users_activity_router,
-    engagement_router
+    engagement_router,
+    comments_router,
+    notifications_router
 )
 from lifespan import lifespan
 
@@ -27,6 +29,8 @@ OPENAPI_TAGS = [
     {"name": "profiles", "description": "User profiles with avatars stored in S3 (MinIO)."},
     {"name": "theater", "description": "Movie catalog: search, filters, sorting, genres; moderators manage movies."},
     {"name": "engagement", "description": "Likes, dislikes and 1–10 ratings of movies."},
+    {"name": "comments", "description": "Comment threads on movies and likes of comments."},
+    {"name": "notifications", "description": "Notifications about replies to and likes of your comments."},
     {"name": "activity", "description": "Real-time user activity over WebSockets."},
 ]
 
@@ -44,4 +48,6 @@ app.include_router(accounts_router, prefix=f"{api_version_prefix}/accounts", tag
 app.include_router(profiles_router, prefix=f"{api_version_prefix}/profiles", tags=["profiles"])
 app.include_router(movie_router, prefix=f"{api_version_prefix}/theater", tags=["theater"])
 app.include_router(engagement_router, prefix=f"{api_version_prefix}/theater", tags=["engagement"])
+app.include_router(comments_router, prefix=f"{api_version_prefix}/theater", tags=["comments"])
+app.include_router(notifications_router, prefix=f"{api_version_prefix}/notifications", tags=["notifications"])
 app.include_router(users_activity_router, prefix=f"{api_version_prefix}/activity", tags=["activity"])

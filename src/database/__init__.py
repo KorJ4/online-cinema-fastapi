@@ -34,7 +34,12 @@ from database.models.comments import (
 )
 from database.models.purchases import (
     CartModel,
-    CartItemModel
+    CartItemModel,
+    OrderModel,
+    OrderItemModel,
+    OrderStatusEnum,
+    PaymentModel,
+    PaymentStatusEnum
 )
 from database.session_sqlite import reset_sqlite_database as reset_database
 from database.validators import accounts as accounts_validators

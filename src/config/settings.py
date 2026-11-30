@@ -45,6 +45,12 @@ class BaseAppSettings(BaseSettings):
     CELERY_RESULT_BACKEND: str = os.getenv("CELERY_RESULT_BACKEND", "redis://redis:6379/1")
     TOKEN_CLEANUP_INTERVAL_MINUTES: int = int(os.getenv("TOKEN_CLEANUP_INTERVAL_MINUTES", 60))
 
+    STRIPE_SECRET_KEY: str = os.getenv("STRIPE_SECRET_KEY", "")
+    STRIPE_WEBHOOK_SECRET: str = os.getenv("STRIPE_WEBHOOK_SECRET", "")
+    STRIPE_CURRENCY: str = os.getenv("STRIPE_CURRENCY", "usd")
+    PAYMENT_SUCCESS_URL: str = os.getenv("PAYMENT_SUCCESS_URL", "http://127.0.0.1/payments/success/")
+    PAYMENT_CANCEL_URL: str = os.getenv("PAYMENT_CANCEL_URL", "http://127.0.0.1/payments/cancel/")
+
     @property
     def S3_STORAGE_ENDPOINT(self) -> str:
         return f"http://{self.S3_STORAGE_HOST}:{self.S3_STORAGE_PORT}"

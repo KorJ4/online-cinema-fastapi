@@ -3,7 +3,7 @@ from httpx import AsyncClient, ASGITransport
 from sqlalchemy import insert, select
 from sqlalchemy.ext.asyncio import AsyncSession
 
-from config import get_settings, get_accounts_email_notificator, get_s3_storage_client
+from config import get_settings, get_accounts_email_notificator, get_payment_service, get_s3_storage_client
 from database import (
     reset_database,
     get_db_contextmanager,
@@ -18,6 +18,7 @@ from security.token_manager import JWTAuthManager
 from storages import S3StorageClient
 from tests.doubles.fakes.storage import FakeS3Storage
 from tests.doubles.fakes.activity import FakeUserActivityRepo
+from tests.doubles.fakes.payments import FakePaymentService
 from tests.doubles.stubs.emails import StubEmailSender
 from user_activity.dependencies import get_mongo_db, get_user_activity_repository
 
@@ -126,7 +127,7 @@ async def s3_client(settings):
 
 
 @pytest_asyncio.fixture(scope="function")
-async def client(email_sender_stub, s3_storage_fake, user_activity_repo_fake):
+async def client(email_sender_stub, s3_storage_fake, user_activity_repo_fake, payment_service_fake):
     """
     Provide an asynchronous HTTP client for testing.
 
@@ -135,6 +136,7 @@ async def client(email_sender_stub, s3_storage_fake, user_activity_repo_fake):
     app.dependency_overrides[get_accounts_email_notificator] = lambda: email_sender_stub
     app.dependency_overrides[get_s3_storage_client] = lambda: s3_storage_fake
     app.dependency_overrides[get_user_activity_repository] = lambda: user_activity_repo_fake
+    app.dependency_overrides[get_payment_service] = lambda: payment_service_fake
 
     async with AsyncClient(transport=ASGITransport(app=app), base_url="http://test") as async_client:
         yield async_client
@@ -340,3 +342,12 @@ async def moderator_headers(user_factory, auth_headers):
     """
     moderator = await user_factory(email="moderator@example.com", group=UserGroupEnum.MODERATOR)
     return auth_headers(moderator)
+
+
+@pytest_asyncio.fixture(scope="function")
+async def payment_service_fake():
+    """
+    Stripe replacement: records checkout sessions, accepts webhooks signed with
+    ``FakePaymentService.VALID_SIGNATURE``.
+    """
+    return FakePaymentService()

@@ -11,6 +11,7 @@ from database import (
     ActorModel,
     LanguageModel,
     MoviesGenresModel,
+    OrderItemModel,
     UserModel
 )
 from routes.movie_filters import (
@@ -345,6 +346,7 @@ async def get_movie_by_id(
     responses={
         401: {"description": "Missing, invalid or expired access token."},
         403: {"description": "Only moderators and admins can manage movies."},
+        409: {"description": "The movie was ordered by users and cannot be deleted."},
         204: {
             "description": "Movie deleted successfully."
         },
@@ -388,6 +390,13 @@ async def delete_movie(
         raise HTTPException(
             status_code=404,
             detail="Movie with the given ID was not found."
+        )
+
+    ordered = await db.scalar(select(OrderItemModel.id).where(OrderItemModel.movie_id == movie_id).limit(1))
+    if ordered:
+        raise HTTPException(
+            status_code=409,
+            detail="The movie has been ordered by users and cannot be deleted."
         )
 
     await db.delete(movie)

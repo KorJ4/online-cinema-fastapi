@@ -8,12 +8,14 @@ from routes import (
     engagement_router,
     comments_router,
     notifications_router,
-    cart_router
+    cart_router,
+    orders_router,
+    payments_router
 )
 from lifespan import lifespan
 
 API_DESCRIPTION = """
-Online cinema backend: user accounts, a movie catalog and purchases of movies.
+Online cinema backend: user accounts, a movie catalog, reactions and comments, a cart, orders and Stripe payments.
 
 **How to try protected endpoints in Swagger**
 
@@ -33,6 +35,8 @@ OPENAPI_TAGS = [
     {"name": "comments", "description": "Comment threads on movies and likes of comments."},
     {"name": "notifications", "description": "Notifications about replies to and likes of your comments."},
     {"name": "cart", "description": "Shopping cart: add, remove and review movies before ordering."},
+    {"name": "orders", "description": "Orders from the cart, Stripe Checkout, cancellation, purchased movies."},
+    {"name": "payments", "description": "Stripe webhook and payment history."},
     {"name": "activity", "description": "Real-time user activity over WebSockets."},
 ]
 
@@ -53,4 +57,6 @@ app.include_router(engagement_router, prefix=f"{api_version_prefix}/theater", ta
 app.include_router(comments_router, prefix=f"{api_version_prefix}/theater", tags=["comments"])
 app.include_router(notifications_router, prefix=f"{api_version_prefix}/notifications", tags=["notifications"])
 app.include_router(cart_router, prefix=f"{api_version_prefix}/cart", tags=["cart"])
+app.include_router(orders_router, prefix=f"{api_version_prefix}/orders", tags=["orders"])
+app.include_router(payments_router, prefix=f"{api_version_prefix}/payments", tags=["payments"])
 app.include_router(users_activity_router, prefix=f"{api_version_prefix}/activity", tags=["activity"])

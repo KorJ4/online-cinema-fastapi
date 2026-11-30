@@ -26,6 +26,7 @@ movie_create_schema_example = {
     "status": "Released",
     "budget": 1000000.00,
     "revenue": 5000000.00,
+    "price": "9.99",
     "country": "US",
     "genres": ["Action", "Adventure"],
     "actors": ["John Doe", "Jane Doe"],
@@ -59,6 +60,7 @@ movie_detail_schema_example = {
     "status": "Released",
     "budget": 1000000.00,
     "revenue": 5000000.00,
+    "price": "9.99",
     "actors": [actor_schema_example],
     "country": country_schema_example,
     "genres": [genre_schema_example],
@@ -73,4 +75,5 @@ movie_update_schema_example = {
     "status": "Released",
     "budget": 1000000.00,
     "revenue": 5000000.00,
+    "price": "9.99",
 }

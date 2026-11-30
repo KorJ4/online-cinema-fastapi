@@ -9,7 +9,7 @@ from sqlalchemy.exc import IntegrityError
 from sqlalchemy.ext.asyncio import AsyncSession
 from sqlalchemy.orm import selectinload
 
-from database import CartItemModel, CartModel, UserModel, get_db
+from database import CartItemModel, CartModel, OrderItemModel, OrderModel, OrderStatusEnum, UserModel, get_db
 from routes.engagement import get_movie_or_404
 from schemas.purchases import CartItemAddSchema, CartItemSchema, CartSchema
 from security.dependencies import get_current_user, require_admin
@@ -74,7 +74,7 @@ async def get_cart(
     responses={
         **UNAUTHORIZED,
         404: {"description": "Movie with the given ID was not found."},
-        409: {"description": "The movie is already in the cart."},
+        409: {"description": "The movie is already in the cart or already purchased."},
     },
 )
 async def add_to_cart(
@@ -83,6 +83,18 @@ async def add_to_cart(
         user: UserModel = Depends(get_current_user),
 ) -> CartSchema:
     await get_movie_or_404(db, data.movie_id)
+    already_bought = await db.scalar(
+        select(OrderItemModel.id)
+        .join(OrderModel, OrderModel.id == OrderItemModel.order_id)
+        .where(
+            OrderModel.user_id == user.id,
+            OrderModel.status == OrderStatusEnum.PAID,
+            OrderItemModel.movie_id == data.movie_id,
+        )
+        .limit(1)
+    )
+    if already_bought:
+        raise HTTPException(status_code=status.HTTP_409_CONFLICT, detail="You have already purchased this movie.")
     cart = await get_or_create_cart(db, user.id)
     db.add(CartItemModel(cart_id=cart.id, movie_id=data.movie_id))
     try:

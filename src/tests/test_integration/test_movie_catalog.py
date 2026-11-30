@@ -11,7 +11,7 @@ GENRES_URL = "/api/v1/theater/genres/"
 
 
 async def all_movies(db_session) -> list[MovieModel]:
-    stmt = select(MovieModel).options(
+    stmt = select(MovieModel).order_by(MovieModel.id).options(
         selectinload(MovieModel.genres),
         selectinload(MovieModel.actors),
         selectinload(MovieModel.country),
@@ -40,12 +40,19 @@ async def test_search_by_title_is_case_insensitive(client, db_session, seed_data
 
 @pytest.mark.asyncio
 async def test_search_by_actor_name(client, db_session, seed_database):
-    movie = next(m for m in await all_movies(db_session) if m.actors)
-    actor = movie.actors[0].name
+    # SQLite's lower() changes only ASCII letters ("Ñ" stays "Ñ"), so the test picks an ASCII-only name.
+    # PostgreSQL ILIKE (production) has no such limit.
+    pairs = sorted(
+        (actor.name, movie.id)
+        for movie in await all_movies(db_session)
+        for actor in movie.actors
+        if actor.name.isascii()
+    )
+    actor, movie_id = pairs[0]
 
     ids = await fetch_ids(client, search=actor.upper())
 
-    assert movie.id in ids
+    assert movie_id in ids
 
 
 @pytest.mark.asyncio

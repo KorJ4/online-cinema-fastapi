@@ -11,9 +11,18 @@ from typing import Optional
 from urllib.parse import urlencode
 
 from fastapi import HTTPException, Query, status
-from sqlalchemy import Select, func, or_
+from sqlalchemy import ColumnElement, Select, func, or_, select
 
-from database import ActorModel, CountryModel, GenreModel, LanguageModel, MovieModel
+from database import (
+    ActorModel,
+    CountryModel,
+    GenreModel,
+    LanguageModel,
+    MovieModel,
+    MovieRatingModel,
+    MovieReactionModel,
+    ReactionEnum
+)
 from database.models.movies import MovieStatusEnum
 
 
@@ -24,6 +33,8 @@ class MovieSortField(str, Enum):
     SCORE = "score"
     BUDGET = "budget"
     REVENUE = "revenue"
+    LIKES = "likes"
+    RATING = "rating"
 
 
 class SortOrder(str, Enum):
@@ -77,7 +88,9 @@ def get_movie_filters(
         year_to: Optional[int] = Query(None, ge=1888, le=2100, description="Released in this year or earlier."),
         min_score: Optional[float] = Query(None, ge=0, le=100, description="Minimal score (0–100)."),
         max_score: Optional[float] = Query(None, ge=0, le=100, description="Maximal score (0–100)."),
-        sort_by: MovieSortField = Query(MovieSortField.ID, description="Field to sort by."),
+        sort_by: MovieSortField = Query(
+            MovieSortField.ID, description="Field to sort by; `likes` and `rating` sort by popularity."
+        ),
         order: SortOrder = Query(SortOrder.DESC, description="`asc` or `desc`."),
 ) -> MovieFilters:
     """
@@ -138,11 +151,32 @@ def apply_movie_filters(stmt: Select, filters: MovieFilters) -> Select:
     return stmt
 
 
+def _sort_column(sort_by: MovieSortField) -> ColumnElement:
+    """
+    A plain movie column, or a correlated subquery for popularity: number of likes / average rating.
+    """
+    if sort_by == MovieSortField.LIKES:
+        return (
+            select(func.count(MovieReactionModel.id))
+            .where(MovieReactionModel.movie_id == MovieModel.id, MovieReactionModel.reaction == ReactionEnum.LIKE)
+            .correlate(MovieModel)
+            .scalar_subquery()
+        )
+    if sort_by == MovieSortField.RATING:
+        return (
+            select(func.coalesce(func.avg(MovieRatingModel.rating), 0))
+            .where(MovieRatingModel.movie_id == MovieModel.id)
+            .correlate(MovieModel)
+            .scalar_subquery()
+        )
+    return getattr(MovieModel, sort_by.value)
+
+
 def apply_movie_sorting(stmt: Select, filters: MovieFilters) -> Select:
     """
     Sort by the chosen field; `id` is a tie-breaker so pages never overlap.
     """
-    column = getattr(MovieModel, filters.sort_by.value)
+    column = _sort_column(filters.sort_by)
     ordered = column.asc() if filters.order == SortOrder.ASC else column.desc()
     if filters.sort_by == MovieSortField.ID:
         return stmt.order_by(ordered)

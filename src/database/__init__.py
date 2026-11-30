@@ -20,6 +20,11 @@ from database.models.movies import (
     ActorsMoviesModel,
     MoviesLanguagesModel
 )
+from database.models.engagement import (
+    ReactionEnum,
+    MovieReactionModel,
+    MovieRatingModel
+)
 from database.session_sqlite import reset_sqlite_database as reset_database
 from database.validators import accounts as accounts_validators
 

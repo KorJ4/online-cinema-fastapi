@@ -38,6 +38,7 @@ Every feature below was added in its own branch and pull request.
 | 1 | Logout (refresh token revocation), logout from all devices, resend activation link | [#2](https://github.com/KorJ4/online-cinema-fastapi/pull/2) |
 | 2 | Celery beat task that deletes expired activation / password reset / refresh tokens | [#3](https://github.com/KorJ4/online-cinema-fastapi/pull/3) |
 | 3 | Catalog search, filters, sorting, genres with movie counts, moderator-only movie management | [#4](https://github.com/KorJ4/online-cinema-fastapi/pull/4) |
+| 4 | Likes / dislikes, 1–10 ratings, movie stats, sorting by popularity | [#5](https://github.com/KorJ4/online-cinema-fastapi/pull/5) |
 
 The feature list is updated by every pull request.
 
@@ -93,6 +94,18 @@ Example: `/api/v1/theater/movies/?search=war&genre=Drama&year_from=2000&sort_by=
 |--------|----------|------|--------------|
 | GET | `/api/v1/theater/genres/` | — | Every genre with `movie_count`, sorted by name |
 | POST / PATCH / DELETE | `/api/v1/theater/movies/...` | moderator, admin | Create, update, delete movies (regular users get `403`) |
+
+### 4. Likes, dislikes and ratings
+
+| Method | Endpoint | Auth | What it does |
+|--------|----------|------|--------------|
+| PUT | `/api/v1/theater/movies/{id}/reaction/` | user | Body `{"reaction": "like"}` or `"dislike"`. One reaction per user; a new one replaces the old. |
+| DELETE | `/api/v1/theater/movies/{id}/reaction/` | user | Remove my reaction |
+| PUT | `/api/v1/theater/movies/{id}/rating/` | user | Body `{"rating": 8}` — whole number 1–10, one rating per user |
+| DELETE | `/api/v1/theater/movies/{id}/rating/` | user | Remove my rating |
+| GET | `/api/v1/theater/movies/{id}/stats/` | optional | `likes`, `dislikes`, `average_rating`, `ratings_count`; with a token also `my_reaction`, `my_rating` |
+
+The catalog can be sorted by popularity: `?sort_by=likes` or `?sort_by=rating`.
 
 ## Tech stack
 

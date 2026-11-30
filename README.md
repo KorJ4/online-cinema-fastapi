@@ -2,6 +2,10 @@
 
 Backend for an online cinema: people register, browse a movie catalog, react to and discuss movies,
 keep favorites, put movies into a cart and buy them with Stripe.
+
+- 37 REST endpoints documented in Swagger, JWT auth with `user` / `moderator` / `admin` roles
+- 8 features added in separate pull requests, each with its own tests and Alembic migration
+- ~200 automated tests (integration + unit) with coverage reported in CI
 Built with **FastAPI**, **SQLAlchemy 2 (async)**, **PostgreSQL**, **Alembic**, **Celery + Redis**,
 **MinIO (S3)**, **MongoDB** and **Docker**.
 
@@ -42,6 +46,7 @@ Every feature below was added in its own branch and pull request.
 | 5 | Comment threads with replies, comment likes, notifications | [#6](https://github.com/KorJ4/online-cinema-fastapi/pull/6) |
 | 6 | Favorites with the same search, filters and sorting as the catalog | [#7](https://github.com/KorJ4/online-cinema-fastapi/pull/7) |
 | 7 | Movie prices and the shopping cart | [#8](https://github.com/KorJ4/online-cinema-fastapi/pull/8) |
+| 8 | Orders, Stripe Checkout payments with a signed webhook, payment history | [#9](https://github.com/KorJ4/online-cinema-fastapi/pull/9) |
 
 The feature list is updated by every pull request.
 
@@ -146,6 +151,48 @@ Every movie has a `price` (USD, `9.99` by default, set by moderators). Money is 
 | DELETE | `/api/v1/cart/` | user | Empty the cart |
 | GET | `/api/v1/cart/users/{user_id}/` | admin | Look into a user's cart |
 
+A movie the user has already bought cannot be added to the cart again (`409`).
+
+### 8. Orders and Stripe payments
+
+```
+cart ──POST /orders/──▶ order (pending) ──POST /orders/{id}/checkout/──▶ Stripe Checkout page
+                                                                              │ user pays
+order (paid) + payment ◀──POST /payments/webhook/ (signed by Stripe)──────────┘
+```
+
+| Method | Endpoint | Auth | What it does |
+|--------|----------|------|--------------|
+| POST | `/api/v1/orders/` | user | Turn the cart into a `pending` order; prices are fixed at this moment. Movies already bought or waiting in another pending order are skipped (`skipped_movie_ids`) |
+| GET | `/api/v1/orders/` | user | My orders, newest first |
+| GET | `/api/v1/orders/{id}/` | owner, admin | One order |
+| POST | `/api/v1/orders/{id}/cancel/` | owner | Cancel a `pending` order |
+| POST | `/api/v1/orders/{id}/checkout/` | owner | Create a Stripe Checkout session, returns `checkout_url` |
+| GET | `/api/v1/orders/purchased-movies/` | user | Movies I own, with catalog filters |
+| GET | `/api/v1/orders/admin/` | admin | All orders, filters `user_id`, `status`, `date_from`, `date_to` |
+| POST | `/api/v1/payments/webhook/` | Stripe signature | `checkout.session.completed` → order `paid` + payment record (idempotent) |
+| GET | `/api/v1/payments/` | user | My payment history |
+
+Safety rules:
+- the webhook checks the `Stripe-Signature` header (HMAC-SHA256, max. 5 minutes old), the paid amount and the order
+  status, so a repeated or forged event cannot mark an order paid twice;
+- card data never reaches this API — people pay on the Stripe-hosted page;
+- a movie that was ordered cannot be deleted from the catalog (`409`, plus `ON DELETE RESTRICT` in the database).
+
+**Try it with Stripe test mode**
+
+1. Create a free Stripe account and copy the test secret key (`sk_test_...`) into `STRIPE_SECRET_KEY` in `.env`.
+2. Install the [Stripe CLI](https://docs.stripe.com/stripe-cli) and run
+   `stripe listen --forward-to localhost:8000/api/v1/payments/webhook/`; put the printed `whsec_...` into
+   `STRIPE_WEBHOOK_SECRET` and restart the stack.
+3. Add movies to the cart, `POST /orders/`, `POST /orders/{id}/checkout/`, open `checkout_url`
+   and pay with card `4242 4242 4242 4242`, any future date and any CVC.
+4. `GET /orders/{id}/` shows `paid`, `GET /payments/` shows the payment.
+
+Without keys the API still works; checkout answers `503 Payments are not configured.`
+Tests never call Stripe: the API tests use `FakePaymentService`, and the Stripe service itself is tested
+offline with signatures built exactly like Stripe builds them.
+
 ## Tech stack
 
 | Layer | Tools |
@@ -156,6 +203,7 @@ Every movie has a `price` (USD, `9.99` by default, set by moderators). Money is 
 | Storage | MinIO (S3 API) for avatars, MongoDB for activity |
 | Email | aiosmtplib + Jinja2 templates, MailHog in development |
 | Background jobs | Celery 5 + Redis 7, celery beat |
+| Payments | Stripe Checkout + signed webhooks |
 | Quality | pytest, pytest-asyncio, pytest-cov, flake8, GitHub Actions |
 | Infrastructure | Docker Compose (dev, tests, prod with nginx) |
 
@@ -223,6 +271,8 @@ src/
 ├── schemas/         Pydantic request/response models
 ├── security/        JWT manager, password hashing, current-user and role dependencies
 ├── notifications/   email sender and templates
+├── payments/        payment service interface and the Stripe implementation
+├── tasks/           Celery app and periodic tasks
 ├── storages/        S3 (MinIO) client
 ├── user_activity/   WebSocket activity tracking
 └── tests/           integration, unit and e2e tests with fakes and stubs

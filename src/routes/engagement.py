@@ -1,13 +1,15 @@
 """
-Reactions (like / dislike) and ratings (1–10) of movies.
+Reactions (like / dislike), ratings (1–10) and favorites of movies.
 """
 from typing import Optional
 
-from fastapi import APIRouter, Depends, HTTPException, Response, status
+from fastapi import APIRouter, Depends, HTTPException, Query, Response, status
 from sqlalchemy import func, select
+from sqlalchemy.exc import IntegrityError
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from database import (
+    FavoriteMovieModel,
     MovieModel,
     MovieRatingModel,
     MovieReactionModel,
@@ -15,6 +17,10 @@ from database import (
     UserModel,
     get_db
 )
+from routes.movie_filters import MovieFilters, apply_movie_filters, get_movie_filters
+from routes.movies import paginate_movies
+from schemas import MovieListResponseSchema
+from schemas.accounts import MessageResponseSchema
 from schemas.engagement import MovieStatsSchema, RatingRequestSchema, ReactionRequestSchema
 from security.dependencies import get_current_user, get_current_user_optional
 
@@ -193,3 +199,81 @@ async def delete_rating(
     await db.delete(existing)
     await db.commit()
     return Response(status_code=status.HTTP_204_NO_CONTENT)
+
+
+@router.post(
+    "/movies/{movie_id}/favorite/",
+    response_model=MessageResponseSchema,
+    status_code=status.HTTP_201_CREATED,
+    summary="Add a movie to my favorites",
+    responses={**AUTH_RESPONSES, 409: {"description": "The movie is already in your favorites."}},
+)
+async def add_favorite(
+        movie_id: int,
+        db: AsyncSession = Depends(get_db),
+        user: UserModel = Depends(get_current_user),
+) -> MessageResponseSchema:
+    await get_movie_or_404(db, movie_id)
+    db.add(FavoriteMovieModel(user_id=user.id, movie_id=movie_id))
+    try:
+        await db.commit()
+    except IntegrityError:
+        await db.rollback()
+        raise HTTPException(status_code=status.HTTP_409_CONFLICT, detail="The movie is already in your favorites.")
+    return MessageResponseSchema(message="Movie added to favorites.")
+
+
+@router.delete(
+    "/movies/{movie_id}/favorite/",
+    status_code=status.HTTP_204_NO_CONTENT,
+    summary="Remove a movie from my favorites",
+    responses={**AUTH_RESPONSES, 404: {"description": "The movie is not in your favorites."}},
+)
+async def remove_favorite(
+        movie_id: int,
+        db: AsyncSession = Depends(get_db),
+        user: UserModel = Depends(get_current_user),
+) -> Response:
+    favorite = await db.scalar(
+        select(FavoriteMovieModel).where(
+            FavoriteMovieModel.user_id == user.id, FavoriteMovieModel.movie_id == movie_id
+        )
+    )
+    if favorite is None:
+        raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="The movie is not in your favorites.")
+    await db.delete(favorite)
+    await db.commit()
+    return Response(status_code=status.HTTP_204_NO_CONTENT)
+
+
+@router.get(
+    "/favorites/",
+    response_model=MovieListResponseSchema,
+    summary="My favorite movies",
+    description=(
+        "Paginated list of my favorites with the same `search`, filter and `sort_by` parameters as "
+        "`GET /theater/movies/`. An empty list is a normal answer here (no 404)."
+    ),
+    responses={401: AUTH_RESPONSES[401]},
+)
+async def list_favorites(
+        page: int = Query(1, ge=1, description="Page number (1-based index)"),
+        per_page: int = Query(10, ge=1, le=20, description="Number of items per page"),
+        filters: MovieFilters = Depends(get_movie_filters),
+        db: AsyncSession = Depends(get_db),
+        user: UserModel = Depends(get_current_user),
+) -> MovieListResponseSchema:
+    stmt = (
+        select(MovieModel)
+        .join(FavoriteMovieModel, FavoriteMovieModel.movie_id == MovieModel.id)
+        .where(FavoriteMovieModel.user_id == user.id)
+    )
+    return await paginate_movies(
+        db=db,
+        stmt=apply_movie_filters(stmt, filters),
+        filters=filters,
+        page=page,
+        per_page=per_page,
+        base_path="/theater/favorites/",
+        empty_ok=True,
+    )

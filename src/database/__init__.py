@@ -23,7 +23,8 @@ from database.models.movies import (
 from database.models.engagement import (
     ReactionEnum,
     MovieReactionModel,
-    MovieRatingModel
+    MovieRatingModel,
+    FavoriteMovieModel
 )
 from database.models.comments import (
     CommentModel,

@@ -1,5 +1,5 @@
 """
-How users interact with movies: reactions (like / dislike) and ratings (1–10).
+How users interact with movies: reactions (like / dislike), ratings (1–10) and favorites.
 """
 import enum
 from datetime import datetime
@@ -53,3 +53,19 @@ class MovieRatingModel(Base):
 
     def __repr__(self) -> str:
         return f"<MovieRating(user_id={self.user_id}, movie_id={self.movie_id}, rating={self.rating})>"
+
+
+class FavoriteMovieModel(Base):
+    __tablename__ = "favorite_movies"
+
+    id: Mapped[int] = mapped_column(Integer, primary_key=True, autoincrement=True)
+    user_id: Mapped[int] = mapped_column(ForeignKey("users.id", ondelete="CASCADE"), nullable=False, index=True)
+    movie_id: Mapped[int] = mapped_column(ForeignKey("movies.id", ondelete="CASCADE"), nullable=False)
+    created_at: Mapped[datetime] = mapped_column(
+        DateTime(timezone=True), server_default=func.now(), nullable=False
+    )
+
+    __table_args__ = (UniqueConstraint("user_id", "movie_id", name="uq_favorite_movies_user_movie"),)
+
+    def __repr__(self) -> str:
+        return f"<FavoriteMovie(user_id={self.user_id}, movie_id={self.movie_id})>"

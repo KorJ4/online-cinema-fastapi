@@ -7,7 +7,8 @@ from routes import (
     users_activity_router,
     engagement_router,
     comments_router,
-    notifications_router
+    notifications_router,
+    cart_router
 )
 from lifespan import lifespan
 
@@ -31,6 +32,7 @@ OPENAPI_TAGS = [
     {"name": "engagement", "description": "Likes, dislikes and 1–10 ratings of movies."},
     {"name": "comments", "description": "Comment threads on movies and likes of comments."},
     {"name": "notifications", "description": "Notifications about replies to and likes of your comments."},
+    {"name": "cart", "description": "Shopping cart: add, remove and review movies before ordering."},
     {"name": "activity", "description": "Real-time user activity over WebSockets."},
 ]
 
@@ -50,4 +52,5 @@ app.include_router(movie_router, prefix=f"{api_version_prefix}/theater", tags=["
 app.include_router(engagement_router, prefix=f"{api_version_prefix}/theater", tags=["engagement"])
 app.include_router(comments_router, prefix=f"{api_version_prefix}/theater", tags=["comments"])
 app.include_router(notifications_router, prefix=f"{api_version_prefix}/notifications", tags=["notifications"])
+app.include_router(cart_router, prefix=f"{api_version_prefix}/cart", tags=["cart"])
 app.include_router(users_activity_router, prefix=f"{api_version_prefix}/activity", tags=["activity"])

@@ -1,9 +1,10 @@
 from datetime import date, datetime
+from decimal import Decimal
 from typing import Optional, List
 
 from pydantic import BaseModel, Field, field_validator
 
-from database.models.movies import MovieStatusEnum
+from database.models.movies import DEFAULT_MOVIE_PRICE, MovieStatusEnum
 from schemas.examples.movies import (
     country_schema_example,
     language_schema_example,
@@ -108,6 +109,7 @@ class MovieBaseSchema(BaseModel):
 
 class MovieDetailSchema(MovieBaseSchema):
     id: int
+    price: Decimal = Field(..., description="Price in USD, serialized as a string, e.g. `\"9.99\"`.")
     country: CountrySchema
     genres: List[GenreSchema]
     actors: List[ActorSchema]
@@ -165,6 +167,7 @@ class MovieCreateSchema(BaseModel):
     status: MovieStatusEnum
     budget: float = Field(..., ge=0)
     revenue: float = Field(..., ge=0)
+    price: Decimal = Field(DEFAULT_MOVIE_PRICE, ge=0, max_digits=10, decimal_places=2)
     country: str
     genres: List[str]
     actors: List[str]
@@ -198,6 +201,7 @@ class MovieUpdateSchema(BaseModel):
     status: Optional[MovieStatusEnum] = None
     budget: Optional[float] = Field(None, ge=0)
     revenue: Optional[float] = Field(None, ge=0)
+    price: Optional[Decimal] = Field(None, ge=0, max_digits=10, decimal_places=2)
 
     model_config = {
         "from_attributes": True,

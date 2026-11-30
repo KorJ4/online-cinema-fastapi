@@ -1,4 +1,5 @@
 import datetime
+from decimal import Decimal
 from enum import Enum
 from typing import Optional
 
@@ -7,6 +8,9 @@ from sqlalchemy.orm import mapped_column, Mapped, relationship
 from sqlalchemy import Enum as SQLAlchemyEnum
 
 from database import Base
+
+
+DEFAULT_MOVIE_PRICE = Decimal("9.99")
 
 
 class MovieStatusEnum(str, Enum):
@@ -119,6 +123,9 @@ class MovieModel(Base):
     )
     budget: Mapped[float] = mapped_column(DECIMAL(15, 2), nullable=False)
     revenue: Mapped[float] = mapped_column(Float, nullable=False)
+    price: Mapped[Decimal] = mapped_column(
+        DECIMAL(10, 2), nullable=False, default=DEFAULT_MOVIE_PRICE, server_default=str(DEFAULT_MOVIE_PRICE)
+    )
 
     country_id: Mapped[int] = mapped_column(ForeignKey("countries.id"), nullable=False)
     country: Mapped["CountryModel"] = relationship("CountryModel", back_populates="movies")

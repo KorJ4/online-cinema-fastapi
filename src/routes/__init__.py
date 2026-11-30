@@ -5,3 +5,4 @@ from routes.activities import users_activity_router
 from routes.engagement import router as engagement_router
 from routes.comments import router as comments_router
 from routes.notifications import router as notifications_router
+from routes.cart import router as cart_router

@@ -32,6 +32,10 @@ from database.models.comments import (
     NotificationModel,
     NotificationTypeEnum
 )
+from database.models.purchases import (
+    CartModel,
+    CartItemModel
+)
 from database.session_sqlite import reset_sqlite_database as reset_database
 from database.validators import accounts as accounts_validators
 

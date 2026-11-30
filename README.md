@@ -41,6 +41,7 @@ Every feature below was added in its own branch and pull request.
 | 4 | Likes / dislikes, 1–10 ratings, movie stats, sorting by popularity | [#5](https://github.com/KorJ4/online-cinema-fastapi/pull/5) |
 | 5 | Comment threads with replies, comment likes, notifications | [#6](https://github.com/KorJ4/online-cinema-fastapi/pull/6) |
 | 6 | Favorites with the same search, filters and sorting as the catalog | [#7](https://github.com/KorJ4/online-cinema-fastapi/pull/7) |
+| 7 | Movie prices and the shopping cart | [#8](https://github.com/KorJ4/online-cinema-fastapi/pull/8) |
 
 The feature list is updated by every pull request.
 
@@ -131,6 +132,19 @@ for the comment's author (nobody is notified about their own actions).
 | POST | `/api/v1/theater/movies/{id}/favorite/` | user | Add to favorites (`409` if already there) |
 | DELETE | `/api/v1/theater/movies/{id}/favorite/` | user | Remove from favorites |
 | GET | `/api/v1/theater/favorites/` | user | My favorites, paginated; accepts every catalog parameter (`search`, `genre`, `sort_by`, ...) |
+
+### 7. Shopping cart
+
+Every movie has a `price` (USD, `9.99` by default, set by moderators). Money is returned as a string
+(`"9.99"`) so no cents are lost to floating point.
+
+| Method | Endpoint | Auth | What it does |
+|--------|----------|------|--------------|
+| GET | `/api/v1/cart/` | user | My cart: items with current prices, `total_items`, `total_price` |
+| POST | `/api/v1/cart/items/` | user | `{"movie_id": 1}` — add a movie (`409` if it is already there) |
+| DELETE | `/api/v1/cart/items/{movie_id}/` | user | Remove one movie |
+| DELETE | `/api/v1/cart/` | user | Empty the cart |
+| GET | `/api/v1/cart/users/{user_id}/` | admin | Look into a user's cart |
 
 ## Tech stack
 

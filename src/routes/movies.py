@@ -253,6 +253,7 @@ async def create_movie(
             status=movie_data.status,
             budget=movie_data.budget,
             revenue=movie_data.revenue,
+            price=movie_data.price,
             country=country,
             genres=genres,
             actors=actors,

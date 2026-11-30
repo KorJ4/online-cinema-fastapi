@@ -48,6 +48,9 @@ stripe = "^12.0.0"
 
 [tool.coverage.run]
 source = ["src"]
+# Async SQLAlchemy runs ORM code inside greenlets; without this coverage loses
+# every line that follows an awaited database call.
+concurrency = ["greenlet", "thread"]
 omit = [
     "src/tests/*",
     "src/database/migrations/*",

@@ -4,6 +4,7 @@ from fastapi import Depends
 
 from config.settings import TestingSettings, Settings, BaseAppSettings
 from notifications import EmailSenderInterface, EmailSender
+from payments import PaymentServiceInterface, StripePaymentService
 from security.interfaces import JWTAuthManagerInterface
 from security.token_manager import JWTAuthManager
 from storages import S3StorageInterface, S3StorageClient
@@ -102,4 +103,17 @@ def get_s3_storage_client(
         access_key=settings.S3_STORAGE_ACCESS_KEY,
         secret_key=settings.S3_STORAGE_SECRET_KEY,
         bucket_name=settings.S3_BUCKET_NAME
+    )
+
+
+def get_payment_service(settings: BaseAppSettings = Depends(get_settings)) -> PaymentServiceInterface:
+    """
+    Stripe Checkout configured from settings. Tests override this dependency with a fake.
+    """
+    return StripePaymentService(
+        secret_key=settings.STRIPE_SECRET_KEY,
+        webhook_secret=settings.STRIPE_WEBHOOK_SECRET,
+        currency=settings.STRIPE_CURRENCY,
+        success_url=settings.PAYMENT_SUCCESS_URL,
+        cancel_url=settings.PAYMENT_CANCEL_URL,
     )
